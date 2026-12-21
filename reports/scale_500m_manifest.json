@@ -1,0 +1,73 @@
+{
+  "tokens": 499990529,
+  "tokens_consumed": 499990528,
+  "block_size": 512,
+  "tokenizer": "gpt2",
+  "dtype": "<u2",
+  "v1_prefix_tokens": 150475264,
+  "v1_train_sha256": "7e3d50f2513d5a1b42c4fbf201ad4811e81e3175f41068277cf708f191bad8ac",
+  "v1_bundle_sha256": "bb1bfd407af2c44e86d020df1c075f8764c5bf6979be2835684f6f0453086fd6",
+  "train_bin_sha256": "1b9356754894120e39fb982b01f7a3a5e58fdfafcc2fb1f846c10173398363e6",
+  "source_docs_sha256": "756c623d11c1b7868a3a9dd69e35971eae231d39301fa4b3c4f97e7051a63fec",
+  "source_dataset": "monology/pile-uncopyrighted",
+  "source_revision": "3be90335b66f24456a5d6659d9c8d208c0357119",
+  "source_lines": {
+    "train/01.jsonl.zst": 1167265
+  },
+  "new_subjects": {
+    "Pile-CC": {
+      "documents": 85571,
+      "text_tokens": 69817482,
+      "separator_tokens": 85571,
+      "under_min_tokens": 1022,
+      "biography_name": 43,
+      "heldout_overlap": 16
+    },
+    "Github": {
+      "documents": 50642,
+      "text_tokens": 69852411,
+      "separator_tokens": 50642,
+      "under_min_tokens": 3061,
+      "heldout_overlap": 681,
+      "exact_duplicates": 758,
+      "empty": 1,
+      "biography_name": 1
+    },
+    "PubMed Central": {
+      "documents": 19657,
+      "text_tokens": 69883396,
+      "separator_tokens": 19657,
+      "under_min_tokens": 639,
+      "exact_duplicates": 72
+    },
+    "FreeLaw": {
+      "documents": 28799,
+      "text_tokens": 69874254,
+      "separator_tokens": 28799,
+      "heldout_overlap": 203,
+      "under_min_tokens": 230,
+      "exact_duplicates": 131,
+      "biography_name": 30,
+      "empty": 5
+    },
+    "Wikipedia (en)": {
+      "documents": 107740,
+      "text_tokens": 69795313,
+      "separator_tokens": 107740,
+      "under_min_tokens": 2438,
+      "heldout_overlap": 299,
+      "exact_duplicates": 1334,
+      "biography_name": 120
+    }
+  },
+  "heldout_ngram_size": 13,
+  "heldout_overlap_limit": 0.5,
+  "heldout_overlap_maximum_by_subject": {
+    "Pile-CC": 0.49523809523809526,
+    "Github": 0.5,
+    "PubMed Central": 0.4990205680705191,
+    "FreeLaw": 0.5,
+    "Wikipedia (en)": 0.5
+  },
+  "heldout_policy": "Preserve the published v1 same-subject 13-gram limit for every held-out document."
+}
