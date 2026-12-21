@@ -1,67 +1,142 @@
 # What do memory-layer values store?
 
-Run `python metrics.py path/to/ckpt.pt` from this directory to evaluate a
-checkpoint and view its results. The [metrics guide](metrics/README.md) covers
-the frozen dataset, rerunning another checkpoint, and exporting the tables.
+Do two people with different birthplaces rely on the same memory slots to recall
+their cities? We studied this question in small GPT-style language models trained
+on five subjects from the Pile and biographies of fictional people. One feed-forward
+layer is replaced by a product-key memory (PKM). Each of four memory heads reads
+32 slots from a shared table of 65,536 values.
 
-Research code for a COMS E6998 (Algorithms in LLMs) final project. We train small
-GPT-style language models in which one FFN block is replaced by a **product-key memory
-(PKM)** or a **PEER** layer, log which memory slots every token reads, and ask what the
-values in those slots store and how they are organized — compared against a kNN-LM store.
+[Phase 1 results](reports/final_metrics_report.md) · [Document loss](reports/doc_loss_full_run_report.md) · [Cross-person results and weights](https://huggingface.co/kalcy0n/memlayers-checkpoints/tree/450fbcc2c85b26f191d3094a8e585ab0260a37ac/replicated-pkm-v1) · [All reports](reports/README.md)
 
-The project distinguishes **three addressing schemes** for a value store, which is the frame
-the whole comparison hangs on:
+## What we found
 
-| scheme | addressed by | examples |
-|---|---|---|
-| content-addressed, sparse top-k | a learned query against a learned key table | **PKM, PEER** (ours), `sparse-memory-lm`, DeepSeek engram |
-| token-addressed | the input token id itself | MoLE (all experts read, router-blended) |
-| neighbour-addressed | nearest neighbours in representation space | kNN-LM |
+**Memory helped recall.** In the six-layer experiment at 150M tokens, the three
+learned-key runs averaged 42.3 held-out perplexity, compared with 45.0 for the
+dense baseline at similar per-token compute. For people seen about 100 times,
+accuracy on familiar sentence templates was 43.1% versus 12.7%. The frozen-key
+run fell within the learned-key range for held-out loss. We ran the dense and
+frozen-key controls once each. Learned-key seed 2 exceeded the training loss
+spike threshold and is included in the mean.
 
----
+**Important slots were shared across people.** In the eight-layer follow-up we
+kept the same 360 facts about 80 people. For each target, we chose eight other
+people with different answers to the same question. We ranked slots by total
+retrieval weight across heads on two discovery wordings. We then tested two
+other wordings of the target, switching off four slots at a time without
+replacing them or rescaling the remaining weights.
 
-## Status
+| Whose four highest-weighted slots were switched off? | Mean accuracy drop at 500M tokens |
+|---|---:|
+| Target person, target attribute | 32.5 percentage points |
+| Another person, same attribute | 30.6 percentage points |
+| That same other person, different attribute | 2.8 percentage points |
 
-| step | what | where |
-|---|---|---|
-| **0 — confirm access** | every dataset, model, package and tool reachable and runnable on an Apple-Silicon Mac | [`reports/step0_access_report.md`](reports/step0_access_report.md) |
-| **1 — training demo on fake data** | reusable training code, proven end to end, speed/memory measured to size the real runs | [`reports/step1_demo_report.md`](reports/step1_demo_report.md) |
-| **2a — real data, the Pile part** | 161.7M training tokens over 5 subjects + 12 held-out halves of 2.5M, from a pinned revision, byte-identical on rebuild | [`reports/data1_pile_report.md`](reports/data1_pile_report.md) |
-| **2b — made-up biographies** | 2,500 people with uniformly random facts, 4 rewordings each, 100k fact prompts; 14.6M tokens at the tier exposure targets | [`reports/data2_bios_report.md`](reports/data2_bios_report.md) |
-| **2c — token files** | `train.bin` 149,896,192 tokens / 292,766 sequences, two held-out halves, the hash-verified bundle manifest, fetch and the loader | [`reports/data3_pack_report.md`](reports/data3_pack_report.md) |
-| **2d — validation** | every check on the full build (A1–A18), the hand-check pack, and a 2-hour run proving the biography facts are learnable | [`reports/data4_validation_report.md`](reports/data4_validation_report.md) |
-| **2e — the leak fix** | the answer leak A13 found is closed by construction; all 18 checks pass and A18 re-run on the fixed data | [`reports/data5_fix_report.md`](reports/data5_fix_report.md) |
-| **2f — the template fix** | every sentence states the fact it carries, the held-out questions are grammatical; `train.bin` 150,475,264 tokens, A1–A18 all pass, frequent-tier fact recall 32.2% → 40.5% | [`reports/data6_template_fix_report.md`](reports/data6_template_fix_report.md) |
-| 2f part B | the freeze and the upload | not started |
-| 3–5 | training runs, read-log analysis | not started |
+We also measured the correct answer's log-score lead over the strongest wrong
+answer. Switching off another person's slots for the same attribute reduced
+that lead more than switching off their slots for a different attribute.
+The extra drop grew from **0.650 nats at 150M tokens to 1.878 at 500M** on
+average and increased in all three learned-key seeds.
 
-All eight reports are self-contained and carry the numbers; start there —
-[`reports/README.md`](reports/README.md) says which is current and which is a
-historical record. For anything about dataset v1, the current source is
-[`reports/data6_template_fix_report.md`](reports/data6_template_fix_report.md);
-steps 2a–2e are historical and their numbers are superseded by it.
-The dataset file and index schemas are [`docs/interfaces.md`](docs/interfaces.md) (**DRAFT**).
+The facts were selected for successful recall in the four seed-0 models.
+Slot overlap and retrieval weights could differ between conditions. Only seed 0
+passed both training checks. Seed 2 at 150M and seed 1 at 500M exceeded the
+loss spike threshold. The results describe shared reliance on these prompts
+and cannot establish where an individual fact is stored.
 
-**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs two gates on
-every push to `main` and every pull request: the unit tests and the formatter.
+**Stronger document organization did not improve held-out loss.** In two
+six-layer runs, an extra loss encouraged similar queries for halves of the same
+document. The fraction of halves whose closest match by slot overlap was their
+partner rose from 50.0% to 77.6%. Held-out loss went from 3.744 to 3.756 nats
+per token. The baseline used CUDA mixed precision and the document runs used
+MPS FP32, so small differences are hard to attribute to the loss alone.
+
+## Reproduce the results
+
+### Check the eight-layer analysis without a GPU
+
+Download and extract [reproduction.zip](https://huggingface.co/kalcy0n/memlayers-checkpoints/resolve/450fbcc2c85b26f191d3094a8e585ab0260a37ac/replicated-pkm-v1/reproduction.zip).
+From the extracted directory in a Python 3.12 environment, run
 
 ```bash
-python -m pytest                       # 191 tests
-pip install -r requirements-dev.txt    # Black, pinned
-black --check .                        # what CI checks; `black .` to fix
+python -m pip install -r analysis/requirements.txt
+python reproduce.py --tests
 ```
 
-The data checks (A1–A18) and the learnability run are not in CI: they need the
-1.1 GB bundle and hours of compute. Run them locally with
-`python -m data.validate --config configs/data/v1.yaml`; the results are in
-[`reports/`](reports/).
+This checks the saved scores and regenerates the summary, tables and diagnostics
+offline. To keep a copy of the report and figures, run
+`python analysis/study.py --replayed --out rebuilt`. The archive's README also
+covers inference with the [eight checkpoints](https://huggingface.co/kalcy0n/memlayers-checkpoints/tree/450fbcc2c85b26f191d3094a8e585ab0260a37ac/replicated-pkm-v1/checkpoints).
+The [earlier matched-control analysis](https://huggingface.co/kalcy0n/memlayers-checkpoints/tree/450fbcc2c85b26f191d3094a8e585ab0260a37ac/results/150m-vs-500m)
+uses a smaller subset and answers a different question.
 
----
+### Run a six-layer experiment or evaluate a checkpoint
+
+From this repository's root in a separate Python 3.12 environment, run
+
+```bash
+python -m pip install -r requirements.txt
+python -m memlayers.run experiment=smoke seed=0 runtime=cpu
+```
+
+The smoke run uses the included sample. For full training, fetch the verified
+[data-v1 release](https://huggingface.co/datasets/roieg/memlayers-data/tree/db21410b27824fd321b5e6ad4577d5e7fad65021)
+once. To skip training, use a [Phase 1 checkpoint](https://huggingface.co/kalcy0n/memlayers-checkpoints/tree/450fbcc2c85b26f191d3094a8e585ab0260a37ac)
+as the argument to `metrics.py`.
+
+```bash
+python -m data.fetch --version v1
+python -m memlayers.run experiment=pkm seed=0
+python metrics.py runs/pkm-s0/checkpoints/step_009156.pt
+```
+
+The [metrics viewer](metrics/README.md) saves JSON and HTML results.
+Use `experiment=pkm_randkey` for frozen keys, `experiment=dense` for the
+dense baseline or `experiment=pkm_doc` for the document loss.
+[Phase 1 tables and figures](reports/final_metrics/) include the original
+results for all five runs.
+
+### Rebuild the 500M training stream
+
+After fetching data-v1, choose a new output directory. The first command
+streams additional text from a pinned Pile revision. The second checks an
+existing build offline.
+
+```bash
+python -m data.build_scale_corpus --bundle data/v1 --output-dir runs/data-500m
+python -m data.build_scale_corpus --bundle data/v1 --output-dir runs/data-500m --verify-only
+```
+
+The [builder](data/build_scale_corpus.py) preserves the first 150,475,264 tokens
+byte for byte. It adds 69,903,053 tokens per subject, including separators,
+with no new biographies or changes to the held-out sets. The two budgets
+therefore differ in both background text and training duration.
+
+The [original manifest](reports/scale_500m_manifest.json) records the source,
+counts and checksums. The packed `train.bin` contains 499,990,529 little-endian
+uint16 tokens. Of these, 499,990,528 are inputs for 30,517 batches of 32
+sequences of length 512. The last token supplies the final next-token target.
+The builder verifies the training file against the original SHA-256 before
+publishing the directory. It leaves the six-layer training defaults unchanged.
+
+### Development checks
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m black --check .
+```
+
+[CI](.github/workflows/ci.yml) runs the tests, Black and a CPU training and
+comparison smoke test. The full dataset checks require data-v1. See the
+[validation report](reports/data6_template_fix_report.md) for details.
 
 ## Layout
 
 ```
-memlayers/              the package (reused unchanged for the real runs)
+metrics.py              checkpoint evaluation and local viewer
+metrics/                individual metrics, controls and report generation
+memlayers/              training and evaluation
+  doc_loss.py           optional contrastive loss on pairs of document halves
   model.py              nanoGPT-style decoder; each layer's FFN is dense | pkm | peer
   memory.py             PKM and PEER behind one interface: read log, slot masking, key freezing
   readlog.py            read-log writer/reader + slot-usage statistics (fraction used, KL from uniform)
@@ -92,7 +167,8 @@ bench/                  benchmarks and their results
   colab_benchmark.ipynb the same benchmark on a Colab T4
   results/*.json        committed: the evidence behind the step-1 report
 
-data/                   the dataset build (step 2a: the Pile part)
+data/                   data-v1 and the 500M extension
+  build_scale_corpus.py add five balanced Pile streams and verify the result
   common.py             config, cleaning, the 4096-token cap, fixed-constant hashing, gzip/JSONL IO
   pile_extract.py       streams the pinned Pile revision, archives raw JSONL per (split, subject)
   dedup.py              clean + cap + exact dedup + the 50% 13-gram contamination rule
@@ -111,7 +187,7 @@ data/                   the dataset build (step 2a: the Pile part)
   make_sample.py        packages the 1% build as data/v1_sample/
   report_tables.py      regenerates the data report's tables from the build's JSON
   v1_sample/            committed: the 1% build (7.9 MB) + a README per file
-  v1/, v1_small/        not committed; rebuild from configs/data/v1.yaml
+  v1/, v1_small/        local bundles. Fetch v1 with python -m data.fetch --version v1
 
 data/manifests/v1.json  committed: the hash authority for the frozen bundle
 configs/data/v1.yaml    every data target, the subject list, the seed, the pinned revision
@@ -122,29 +198,20 @@ step0_access/           one re-runnable script per step-0 access check
   run_all.sh            runs them all (with a per-check watchdog)
 
 logs/*.json             committed: the evidence behind the step-0 report
-tests/                  359 pytest tests
-reports/                the seven step reports, indexed in reports/README.md
+tests/                  unit and integration tests
+reports/                study results and earlier checks, indexed in reports/README.md
 ```
 
-Two result directories, both committed, because the reports cite them: `logs/*.json` for
-step 0 and `bench/results/*.json` for step 1. The console transcripts next to them
-(`logs/*.out`) are not committed.
+## Environment details
 
----
-
-## Setup
-
-Apple Silicon (MPS) or CUDA; no CUDA-only code. Python 3.12.
+The examples below use a Python 3.12 environment in `.venv` and a Unix shell.
+If you have already installed the requirements, use your environment's `python`
+in place of `.venv/bin/python`.
 
 ```bash
-# main environment
-conda create -y -p .venv python=3.12
-.venv/bin/pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
-
-`uv` was not available on the original machine and there was no system Python 3.11/3.12, so
-`.venv` is a **conda prefix env**. It behaves like a venv (`.venv/bin/python`), so nothing
-downstream cares; `python -m venv .venv` works just as well if you have a suitable Python.
 
 <details>
 <summary>Second environment, needed only for the MoLE check (step 0, B1)</summary>
@@ -159,22 +226,22 @@ conda create -y -p .venv-mole python=3.12
 ```
 </details>
 
-Hugging Face access (step 0 only; step 1 needs no network):
+Some historical model access checks require Hugging Face authentication.
 
 ```bash
-hf auth login      # NOT `huggingface-cli`, which no longer exists in huggingface_hub >= 1.0
+hf auth login
 ```
 
 ---
 
-## Running things
+## Command reference
 
 ```bash
-# tests
-.venv/bin/python -m pytest tests/ -q                 # 359 tests, CPU, ~2 min
+# Tests and small training runs
+.venv/bin/python -m pytest
 
 # a run: experiment + seed -> runs/<experiment>-s<seed>[-<tag>]/
-.venv/bin/python -m memlayers.run experiment=smoke runtime=cpu   # ~2 s health check
+.venv/bin/python -m memlayers.run experiment=smoke runtime=cpu   # sample run
 .venv/bin/python -m memlayers.run experiment=pkm seed=0
 .venv/bin/python -m memlayers.run experiment=pkm seed=0 train.steps=200 tag=pilot
 .venv/bin/python -m memlayers.run -m experiment=pkm,pkm_randkey,dense,peer seed=0,1,2
@@ -244,40 +311,29 @@ caffeinate -i .venv/bin/python -m data.validate --config configs/data/v1.yaml
 caffeinate -i .venv/bin/python bench/learnability_run.py --steps 5830 --eval-every 972
 ```
 
-Long runs: use `caffeinate -i` on macOS to stop the machine sleeping, run in the background,
-and poll `runs/<name>/log.csv` rather than blocking.
-
----
-
 ## Training and evaluation
 
-One command per run: an experiment and a seed become `runs/<experiment>-s<seed>[-<tag>]/`.
-Re-running the same command is safe: a finished run is refused, an interrupted
-one resumes from `checkpoints/last.pt` (written every eval point and every
-`runtime.ckpt_minutes`). Details: `reports/train1_*` to `train5_*`.
+An experiment and seed identify a run in `runs/<experiment>-s<seed>[-<tag>]/`.
+Re-running a command resumes an interrupted run from `checkpoints/last.pt`
+and refuses to overwrite a finished one. See the [run lifecycle](reports/train1_run_layer_report.md).
 
-**Phase 1: the five runs** (Mac, MPS, fp32; about 3.3 h each; `caffeinate`
-keeps the Mac awake -- keep the lid open):
+The five original Phase 1 runs used CUDA. To run the same configurations
+sequentially on a CUDA machine, first fetch data-v1 as described above.
 
 ```bash
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=pkm         seed=0 runtime=mac logging=wandb
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=pkm         seed=1 runtime=mac logging=wandb
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=pkm         seed=2 runtime=mac logging=wandb
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=pkm_randkey seed=0 runtime=mac logging=wandb
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=dense       seed=0 runtime=mac logging=wandb
-# the same five as one sweep: -m experiment=pkm seed=0,1,2 ... (one after another)
-# optional, second Mac: run-to-run noise on MPS; its own group, never in the seed averages
-caffeinate -dimsu .venv/bin/python -m memlayers.run experiment=pkm seed=0 tag=repeat runtime=mac
+.venv/bin/python -m memlayers.run -m experiment=pkm seed=0,1,2 runtime=cuda
+.venv/bin/python -m memlayers.run experiment=pkm_randkey seed=0 runtime=cuda
+.venv/bin/python -m memlayers.run experiment=dense seed=0 runtime=cuda
 ```
 
-Add `logging.mode=offline` without a W&B login, and backfill later.
+The two document-loss runs used `experiment=pkm_doc`, `runtime=mac` and seeds
+0 and 1. Add `logging=wandb` for optional W&B logging.
 
-**Device rule.** All runs of one comparison group (the pkm seeds, pkm_randkey,
-dense) on the same device type and precision. MPS fp32 and CUDA bf16 runs do
-not share a table: `memlayers.compare` warns on a mix, and flags a run that
-changed device on a resume.
+For a controlled comparison use the same device and precision for each run.
+`memlayers.compare` warns when these differ and flags runs that changed
+devices on resume.
 
-**After the runs:**
+**After the runs**
 
 ```bash
 # read logs for the 4 memory runs (2.95 GB per checkpoint; the analysis metrics read them)

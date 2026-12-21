@@ -1,9 +1,19 @@
 # Reports
 
-One report per step, in order. Each is self-contained and carries its own
-numbers. **For anything about dataset v1, read
-[`data6_template_fix_report.md`](data6_template_fix_report.md)** — it is the
-current source, and the numbers in steps 2a–2e are superseded by it.
+## Study results
+
+| Question | Evidence |
+|---|---|
+| How did six-layer PKM compare with frozen keys and the dense model? | [Phase 1 report](final_metrics_report.md), [tables and figures](final_metrics/), [PDF](final_metrics_analysis.pdf) |
+| Did an extra loss organize slots by document and improve recall? | [Two-seed comparison](doc_loss_full_run_report.md), [slot overlap](doc_loss_full_run_slots.json), [metrics](doc_loss_full_run_compare.json) |
+| Could repeated facts supply a training signal? | [Feasibility checks](fact_loss_checks_report.md). No fact-level loss was trained. |
+| Did different people rely on the same slots at 150M and 500M tokens? | [Eight-layer results, scores, reproduction archive and weights](https://huggingface.co/kalcy0n/memlayers-checkpoints/tree/450fbcc2c85b26f191d3094a8e585ab0260a37ac/replicated-pkm-v1) |
+| How was the 500M training corpus built? | [Build manifest](scale_500m_manifest.json), [builder](../data/build_scale_corpus.py), [instructions](../README.md#rebuild-the-500m-training-stream) |
+
+## Dataset development and training infrastructure
+
+For the released dataset, use the [final data-v1 report](data6_template_fix_report.md).
+The earlier data reports describe intermediate builds with different counts.
 
 | report | step | status |
 |---|---|---|
@@ -19,7 +29,4 @@ current source, and the numbers in steps 2a–2e are superseded by it.
 | [`train2_evaluation_report.md`](train2_evaluation_report.md) | **T2** — training prompt 2: `memlayers/eval/` (registry, three built-in metrics, fixed eval sets, schedule, training check), `memlayers.evaluate`, the A18 regression | **current** for evaluation |
 | [`train3_logging_compare_report.md`](train3_logging_compare_report.md) | **T3** — training prompt 3: `memlayers/runlog/` (one run logger, optional W&B mirror), `memlayers.wandb_sync`, `memlayers.compare` (tables, plots, X2, the dense rule); smoke runs on the committed 1% sample | **current** for logging and compare |
 | [`train4_readlogs_report.md`](train4_readlogs_report.md) | **T4** — training prompt 4: the read-log pass and `ReadLog` reader, `readlog_tokens`, EvalContext helpers for the analysis metrics, `docs/metrics_interface.md`, the metric test kit | **current** for read logs and the metric interface |
-| [`train5_gpu_pilot_report.md`](train5_gpu_pilot_report.md) | **T5** — training prompt 5: CUDA/Colab runtimes and precision rules, the CI smoke job, the 1,500-step real-data pilot, the chosen thresholds, and the Phase 1 commands | **current** — read this before starting Phase 1 |
-
-The freeze and upload (part B of data step 6) and steps 3–5 (training runs,
-read-log analysis) have not started.
+| [`train5_gpu_pilot_report.md`](train5_gpu_pilot_report.md) | **T5** — training prompt 5: CUDA/Colab runtimes and precision rules, the CI smoke job, the 1,500-step real-data pilot, the chosen thresholds, and the Phase 1 commands | **current** for the pilot and launch commands |
