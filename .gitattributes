@@ -1,0 +1,2 @@
+# The sample manifest hashes the exact bytes in Git, including line endings.
+data/v1_sample/** -text

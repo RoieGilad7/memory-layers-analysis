@@ -15,10 +15,29 @@ import sys
 from pathlib import Path
 
 RUNS = ["pkm-s0", "pkm-s1", "pkm-s2", "pkm_randkey-s0", "dense-s0"]
-SKIP = {"rows", "facts", "slots", "slot_profiles", "discovery_rows", "ranked_discovery_reads",
-        "selected_people_exposures", "text", "fact", "support", "learned_values", "test_rows",
-        "attempted_fact_order", "matched_masks", "discovery_profiles", "columns", "title", "status",
-        "method", "eligibility_rule", "selection_rule"}
+SKIP = {
+    "rows",
+    "facts",
+    "slots",
+    "slot_profiles",
+    "discovery_rows",
+    "ranked_discovery_reads",
+    "selected_people_exposures",
+    "text",
+    "fact",
+    "support",
+    "learned_values",
+    "test_rows",
+    "attempted_fact_order",
+    "matched_masks",
+    "discovery_profiles",
+    "columns",
+    "title",
+    "status",
+    "method",
+    "eligibility_rule",
+    "selection_rule",
+}
 
 
 def walk(prefix, value, out):
@@ -51,22 +70,37 @@ def main(root, dest):
             if name in ("V2", "Resources", "Whole layer off") and entry.get("rows"):
                 cols = entry["columns"]
                 for r in entry["rows"]:
-                    label = " / ".join(str(x) for x in r[: 2 if name == "Whole layer off" else 1])
-                    for c, v in zip(cols[(2 if name == "Whole layer off" else 1):], r[(2 if name == "Whole layer off" else 1):]):
+                    label = " / ".join(
+                        str(x) for x in r[: 2 if name == "Whole layer off" else 1]
+                    )
+                    for c, v in zip(
+                        cols[(2 if name == "Whole layer off" else 1) :],
+                        r[(2 if name == "Whole layer off" else 1) :],
+                    ):
                         if isinstance(v, (int, float)) or v is None:
                             pairs.append((f"{name}.{label}.{c}", v))
         for key, value in pairs:
             metric = key.split(".")[0]
             rows.append((run, "slice", metric, key, value))
         meta = root / "hf_meta" / run
-        for k, v in json.loads((meta / "final_metrics.json").read_text())["metrics"].items():
+        for k, v in json.loads((meta / "final_metrics.json").read_text())[
+            "metrics"
+        ].items():
             rows.append((run, "official", k.split("/")[0], k, v))
         check = json.loads((meta / "training_check.json").read_text())
         rows.append((run, "official", "training_check", "verdict", check["verdict"]))
         for rule, r in check["rules"].items():
             for k, v in r.items():
                 if isinstance(v, (int, float, bool)) or v is None:
-                    rows.append((run, "official", "training_check", f"{rule}.{k}", int(v) if isinstance(v, bool) else v))
+                    rows.append(
+                        (
+                            run,
+                            "official",
+                            "training_check",
+                            f"{rule}.{k}",
+                            int(v) if isinstance(v, bool) else v,
+                        )
+                    )
     with open(dest, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["run", "source", "metric", "key", "value"])

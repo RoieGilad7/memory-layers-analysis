@@ -39,7 +39,7 @@ SECTIONS = {
         "For most facts there is no small core set within 16 slots. 294–299 of the 339 facts survive having their 16 most-used slots switched off. A fact's prompts read a couple of hundred distinct slots (249 for the single-slot example on s0), and the erased facts' cores are about 2.5% of what they read, so 16 slots is a small slice of what a fact uses.",
         "A minority of facts do behave like the library picture: 19–40 per learned seed are erased by a handful of slots. Matched random slots rarely erase them (2–7%), so those slots really are specific to the fact.",
         "Random keys have far fewer such facts: 7, against 19–40.",
-        "Limit: the search stops at 16 slots. Earlier work found fact core sets of 100–500 slots, so \"not erased within 16\" means larger than 16, not \"no core set\". These counts are small, and the pilot found E2's seed spread to be mostly sampling noise.",
+        'Limit: the search stops at 16 slots. Earlier work found fact core sets of 100–500 slots, so "not erased within 16" means larger than 16, not "no core set". These counts are small, and the pilot found E2\'s seed spread to be mostly sampling noise.',
     ],
     "V2": [
         "Reads are not dominated by one value. The largest of 128 values carries 7–9% of a read's output and the two largest 12–15%, so the remaining 126 values make up most of it. This is the spread pattern, not the library one.",
@@ -62,14 +62,17 @@ SECTIONS = {
 }
 
 OVERALL = [
-    ("Overall view", [
-        "<b>What the memory does.</b> At equal compute, a PKM memory layer makes the model better at language modeling (0.05–0.08 nats on every subject, including one it never saw) and much better at storing facts seen a moderate number of times. Normal-tier recall is about 0.43 against 0.13 for dense. The network relies on it heavily: switching it off costs 0.8 nats and two thirds of fact recall.",
-        "<b>How it stores knowledge: mostly spread, with a weak library-like tilt.</b>",
-        "<ul><li><b>H1 (subjects).</b> Supported but weak. Slots carry subject information beyond the word (U4, highly significant), and removing a subject's slots hurts it specifically (E1). But the effect is small, grows evenly with the number of slots removed, and is concentrated in one subject (FreeLaw). Subject knowledge is spread over many slots that each lean toward a subject, not kept in a few dedicated ones.</li>"
-        "<li><b>H2 (facts).</b> Not supported at the depth tested. About 87% of facts survive removal of their 16 most-used slots, and facts read a couple of hundred slots each. A minority (6–12% per seed) do have small, fact-specific core sets. Whether the rest have core sets of 100+ slots, as in earlier work, is untested with the 16-slot limit.</li>"
-        "<li><b>H4 (reads).</b> Not supported. A read is built from many values, with the largest carrying under a tenth of the output. Co-read values are mostly not redundant copies.</li>"
-        "<li><b>H3 (learned keys).</b> Partly supported. Learning the keys does not change quality, but it makes reads clearly more concentrated (V2), slightly more subject-specific (U4, borderline), and gives more facts with small core sets (E2, descriptive). What learned keys add is a move toward the library picture, not the picture itself.</li></ul>",
-        "<b>How much to trust this.</b> Q1, Q2, U4 and V2 are stable: seed-to-seed spread is small and the pilot showed sampling noise well below it. E1 and E2 are noisier: part of their seed spread is sampling noise, E1 lost one subject in two seeds, and E2 rests on 7–40 facts per model. X2 has a single random-key seed, and its U4 result sits at the edge of the margin. One learned seed (s2) has a borderline training-check failure.",
-        "<b>Open points within the current plan.</b> The plan already calls for 1–2 more random-key seeds when X2 lands near the edge, as U4 does here. E2's 16-slot search limit is what leaves most facts unresolved, so a larger limit is the setting to revisit if H2 is to be answered for most facts. Neither would change any metric's design.",
-    ]),
+    (
+        "Overall view",
+        [
+            "<b>What the memory does.</b> At equal compute, a PKM memory layer makes the model better at language modeling (0.05–0.08 nats on every subject, including one it never saw) and much better at storing facts seen a moderate number of times. Normal-tier recall is about 0.43 against 0.13 for dense. The network relies on it heavily: switching it off costs 0.8 nats and two thirds of fact recall.",
+            "<b>How it stores knowledge: mostly spread, with a weak library-like tilt.</b>",
+            "<ul><li><b>H1 (subjects).</b> Supported but weak. Slots carry subject information beyond the word (U4, highly significant), and removing a subject's slots hurts it specifically (E1). But the effect is small, grows evenly with the number of slots removed, and is concentrated in one subject (FreeLaw). Subject knowledge is spread over many slots that each lean toward a subject, not kept in a few dedicated ones.</li>"
+            "<li><b>H2 (facts).</b> Not supported at the depth tested. About 87% of facts survive removal of their 16 most-used slots, and facts read a couple of hundred slots each. A minority (6–12% per seed) do have small, fact-specific core sets. Whether the rest have core sets of 100+ slots, as in earlier work, is untested with the 16-slot limit.</li>"
+            "<li><b>H4 (reads).</b> Not supported. A read is built from many values, with the largest carrying under a tenth of the output. Co-read values are mostly not redundant copies.</li>"
+            "<li><b>H3 (learned keys).</b> Partly supported. Learning the keys does not change quality, but it makes reads clearly more concentrated (V2), slightly more subject-specific (U4, borderline), and gives more facts with small core sets (E2, descriptive). What learned keys add is a move toward the library picture, not the picture itself.</li></ul>",
+            "<b>How much to trust this.</b> Q1, Q2, U4 and V2 are stable: seed-to-seed spread is small and the pilot showed sampling noise well below it. E1 and E2 are noisier: part of their seed spread is sampling noise, E1 lost one subject in two seeds, and E2 rests on 7–40 facts per model. X2 has a single random-key seed, and its U4 result sits at the edge of the margin. One learned seed (s2) has a borderline training-check failure.",
+            "<b>Open points within the current plan.</b> The plan already calls for 1–2 more random-key seeds when X2 lands near the edge, as U4 does here. E2's 16-slot search limit is what leaves most facts unresolved, so a larger limit is the setting to revisit if H2 is to be answered for most facts. Neither would change any metric's design.",
+        ],
+    ),
 ]

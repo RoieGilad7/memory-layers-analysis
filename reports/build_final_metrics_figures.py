@@ -23,7 +23,11 @@ SUBJECTS = ["FreeLaw", "Github", "Pile-CC", "PubMed Central", "Wikipedia (en)"]
 BLUE, ORANGE = "#2a78d6", "#eb6834"  # learned keys, frozen random keys
 INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 SEED_MARKERS = {"pkm-s0": "o", "pkm-s1": "s", "pkm-s2": "D"}
-JITTER = {"pkm-s0": -0.12, "pkm-s1": 0.0, "pkm-s2": 0.12}  # keep near-equal seeds visible
+JITTER = {
+    "pkm-s0": -0.12,
+    "pkm-s1": 0.0,
+    "pkm-s2": 0.12,
+}  # keep near-equal seeds visible
 
 plt.rcParams.update(
     {
@@ -95,13 +99,21 @@ def digest(reports):
                 shuffle_bits=u4["shuffled_mean_bits"],
                 p=u4["shuffle_p"],
             ),
-            v2={row[0]: dict(top1=row[1], top2=row[2], paired_excess=row[6]) for row in v2},
+            v2={
+                row[0]: dict(top1=row[1], top2=row[2], paired_excess=row[6])
+                for row in v2
+            },
             c6=dict(
                 active=c6.get("effective_rank"),
                 top512=c6.get("effective_rank_fixed_rows"),
             ),
-            e1_mean={k: v["mean_specificity_excess_nll"] for k, v in e1["by_lesion_size"].items()},
-            e1_matched={k: v["matched_subjects"] for k, v in e1["by_lesion_size"].items()},
+            e1_mean={
+                k: v["mean_specificity_excess_nll"]
+                for k, v in e1["by_lesion_size"].items()
+            },
+            e1_matched={
+                k: v["matched_subjects"] for k, v in e1["by_lesion_size"].items()
+            },
             e1_by_subject={
                 row[0]: (row[4] if row[5] == "matched" else None)
                 for row in r["metrics"]["E1"]["rows"]
@@ -134,8 +146,14 @@ def seed_points(ax, x, values, label_once):
         if v is None:
             continue
         ax.scatter(
-            [x], [v], marker=SEED_MARKERS[run], s=40, color=BLUE,
-            edgecolor=SURFACE, linewidth=1.5, zorder=3,
+            [x],
+            [v],
+            marker=SEED_MARKERS[run],
+            s=40,
+            color=BLUE,
+            edgecolor=SURFACE,
+            linewidth=1.5,
+            zorder=3,
             label=run if label_once else None,
         )
 
@@ -148,16 +166,32 @@ def fig_q2(d, out):
             key = f"{t}/{role}"
             vals = {r: d[r]["q2_top1"][key] for r in LEARNED if r in d}
             mean = fmean(vals.values())
-            ax.bar(i - 0.2, mean, 0.36, color=BLUE, label="Learned keys (mean of 3 seeds)" if i == 0 else None)
-            ax.vlines(i - 0.2, min(vals.values()), max(vals.values()), color=INK, lw=1.5)
+            ax.bar(
+                i - 0.2,
+                mean,
+                0.36,
+                color=BLUE,
+                label="Learned keys (mean of 3 seeds)" if i == 0 else None,
+            )
+            ax.vlines(
+                i - 0.2, min(vals.values()), max(vals.values()), color=INK, lw=1.5
+            )
             if TWIN in d:
-                ax.bar(i + 0.2, d[TWIN]["q2_top1"][key], 0.36, color=ORANGE, label="Random-key twin" if i == 0 else None)
+                ax.bar(
+                    i + 0.2,
+                    d[TWIN]["q2_top1"][key],
+                    0.36,
+                    color=ORANGE,
+                    label="Random-key twin" if i == 0 else None,
+                )
         ax.set_xticks(range(len(tiers)), tiers)
         ax.set_title(f"Q2 top-1 recall, {role} wordings")
         ax.set_ylim(0, 1)
     axes[0].set_ylabel("Top-1 accuracy (slice)")
     axes[0].legend(loc="upper right")
-    fig.text(0.01, -0.04, "Black whisker: range over learned seeds s0/s1/s2.", color=INK2)
+    fig.text(
+        0.01, -0.04, "Black whisker: range over learned seeds s0/s1/s2.", color=INK2
+    )
     save(fig, out, "q2_recall.png")
 
 
@@ -175,12 +209,27 @@ def fig_core_scalars(d, out):
         ax.axhspan(min(vals.values()), max(vals.values()), color=BLUE, alpha=0.12, lw=0)
         seed_points(ax, 0, vals, ax is axes[0])
         if TWIN in d:
-            ax.scatter([1], [get(TWIN)], marker="^", s=55, color=ORANGE, edgecolor=SURFACE, linewidth=1.5, zorder=3, label="randkey-s0" if ax is axes[0] else None)
+            ax.scatter(
+                [1],
+                [get(TWIN)],
+                marker="^",
+                s=55,
+                color=ORANGE,
+                edgecolor=SURFACE,
+                linewidth=1.5,
+                zorder=3,
+                label="randkey-s0" if ax is axes[0] else None,
+            )
         ax.set_xticks([0, 1], ["learned", "random keys"])
         ax.set_xlim(-0.6, 1.6)
         ax.set_title(title, fontsize=9.5)
     axes[0].legend(loc="lower left", fontsize=7.5)
-    fig.text(0.01, -0.05, "Shaded band: full range over the 3 learned seeds (the X2 equivalence range).", color=INK2)
+    fig.text(
+        0.01,
+        -0.05,
+        "Shaded band: full range over the 3 learned seeds (the X2 equivalence range).",
+        color=INK2,
+    )
     fig.tight_layout()
     save(fig, out, "core_learned_vs_twin.png")
 
@@ -191,9 +240,25 @@ def fig_e1(d, out):
     sizes = ["16", "64", "256"]
     for run in LEARNED:
         if run in d:
-            ax.plot(range(3), [d[run]["e1_mean"][s] for s in sizes], color=BLUE, lw=2, marker=SEED_MARKERS[run], ms=6, label=run)
+            ax.plot(
+                range(3),
+                [d[run]["e1_mean"][s] for s in sizes],
+                color=BLUE,
+                lw=2,
+                marker=SEED_MARKERS[run],
+                ms=6,
+                label=run,
+            )
     if TWIN in d:
-        ax.plot(range(3), [d[TWIN]["e1_mean"][s] for s in sizes], color=ORANGE, lw=2, marker="^", ms=7, label="randkey-s0")
+        ax.plot(
+            range(3),
+            [d[TWIN]["e1_mean"][s] for s in sizes],
+            color=ORANGE,
+            lw=2,
+            marker="^",
+            ms=7,
+            label="randkey-s0",
+        )
     ax.set_xticks(range(3), [f"m={s}" for s in sizes])
     ax.set_ylabel("Mean target − other ΔNLL, excess over control (nats)")
     ax.set_title("E1 by lesion size")
@@ -207,11 +272,21 @@ def fig_e1(d, out):
         xs = [i + (j - 1.5) * width for i in range(len(SUBJECTS))]
         color = ORANGE if run == TWIN else BLUE
         alpha = 1.0 if run in (TWIN, "pkm-s0") else (0.7 if run == "pkm-s1" else 0.45)
-        ax.bar([x for x, v in zip(xs, vals) if v is not None], [v for v in vals if v is not None], width * 0.9, color=color, alpha=alpha, label=run)
+        ax.bar(
+            [x for x, v in zip(xs, vals) if v is not None],
+            [v for v in vals if v is not None],
+            width * 0.9,
+            color=color,
+            alpha=alpha,
+            label=run,
+        )
         for x, v in zip(xs, vals):
             if v is None:
                 ax.text(x, 0.0005, "×", ha="center", color=INK2, fontsize=9)
-    ax.set_xticks(range(len(SUBJECTS)), [s.replace(" (en)", "").replace(" Central", "") for s in SUBJECTS])
+    ax.set_xticks(
+        range(len(SUBJECTS)),
+        [s.replace(" (en)", "").replace(" Central", "") for s in SUBJECTS],
+    )
     ax.set_title("E1 per subject, m=64 (× = no matched controls)")
     ax.legend(fontsize=7.5)
     fig.tight_layout()
@@ -219,8 +294,21 @@ def fig_e1(d, out):
 
 
 def fig_e2(d, out):
-    order = ["matched", "no_matched_controls", "prefix_limit_reached", "threshold_not_reached", "at_chance_on_test", "unlearned_discovery"]
-    shades = {"matched": BLUE, "no_matched_controls": "#86b6ef", "prefix_limit_reached": "#c3c2b7", "at_chance_on_test": "#e4e3df", "unlearned_discovery": "#f0efec"}
+    order = [
+        "matched",
+        "no_matched_controls",
+        "prefix_limit_reached",
+        "threshold_not_reached",
+        "at_chance_on_test",
+        "unlearned_discovery",
+    ]
+    shades = {
+        "matched": BLUE,
+        "no_matched_controls": "#86b6ef",
+        "prefix_limit_reached": "#c3c2b7",
+        "at_chance_on_test": "#e4e3df",
+        "unlearned_discovery": "#f0efec",
+    }
     runs = [r for r in LEARNED + [TWIN] if r in d]
     fig, ax = plt.subplots(figsize=(7, 2.8))
     for i, run in enumerate(runs):
@@ -230,9 +318,29 @@ def fig_e2(d, out):
             n = counts.get(s, 0)
             if not n:
                 continue
-            ax.barh(i, n, left=left, color=shades.get(s, "#e4e3df"), edgecolor=SURFACE, linewidth=2, label=s.replace("_", " ") if i == 0 or s not in [h.get_label() for h in ax.patches] else None)
+            ax.barh(
+                i,
+                n,
+                left=left,
+                color=shades.get(s, "#e4e3df"),
+                edgecolor=SURFACE,
+                linewidth=2,
+                label=(
+                    s.replace("_", " ")
+                    if i == 0 or s not in [h.get_label() for h in ax.patches]
+                    else None
+                ),
+            )
             if n >= 12:
-                ax.text(left + n / 2, i, str(n), ha="center", va="center", color=INK if s != "matched" else SURFACE, fontsize=8)
+                ax.text(
+                    left + n / 2,
+                    i,
+                    str(n),
+                    ha="center",
+                    va="center",
+                    color=INK if s != "matched" else SURFACE,
+                    fontsize=8,
+                )
             left += n
     ax.set_yticks(range(len(runs)), runs)
     ax.invert_yaxis()
@@ -242,7 +350,14 @@ def fig_e2(d, out):
     seen = {}
     for h, l in zip(handles, labels):
         seen.setdefault(l, h)
-    ax.legend(seen.values(), seen.keys(), loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=3, fontsize=7.5)
+    ax.legend(
+        seen.values(),
+        seen.keys(),
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.28),
+        ncol=3,
+        fontsize=7.5,
+    )
     save(fig, out, "e2_status.png")
 
 
@@ -255,8 +370,18 @@ def fig_whole_off(d, out):
             continue
         color = ORANGE if run == TWIN else BLUE
         alpha = 1.0 if run in (TWIN, "pkm-s0") else (0.7 if run == "pkm-s1" else 0.45)
-        ax.bar([i + (j - 1.5) * width for i in range(len(cohorts))], [d[run]["whole_off"][c] for c in cohorts], width * 0.9, color=color, alpha=alpha, label=run)
-    ax.set_xticks(range(len(cohorts)), [c.replace(" (en)", "").replace(" Central", "") for c in cohorts])
+        ax.bar(
+            [i + (j - 1.5) * width for i in range(len(cohorts))],
+            [d[run]["whole_off"][c] for c in cohorts],
+            width * 0.9,
+            color=color,
+            alpha=alpha,
+            label=run,
+        )
+    ax.set_xticks(
+        range(len(cohorts)),
+        [c.replace(" (en)", "").replace(" Central", "") for c in cohorts],
+    )
     ax.set_ylabel("NLL increase (nats/token)")
     ax.set_title("Whole memory layer off: loss increase by subject")
     ax.set_ylim(0, 1.35)
@@ -275,16 +400,35 @@ def fig_official(meta_root, out):
     colors = {r: BLUE for r in LEARNED} | {TWIN: ORANGE, "dense-s0": "#1baf7a"}
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
     ax = axes[0]
-    subj = ["pile_avg", "freelaw", "github", "pile_cc", "pubmed_central", "wikipedia_en"]
+    subj = [
+        "pile_avg",
+        "freelaw",
+        "github",
+        "pile_cc",
+        "pubmed_central",
+        "wikipedia_en",
+    ]
     width = 0.16
     for j, r in enumerate([r for r in runs if r in off]):
-        alpha = 1.0 if r in (TWIN, "dense-s0", "pkm-s0") else (0.7 if r == "pkm-s1" else 0.45)
+        alpha = (
+            1.0
+            if r in (TWIN, "dense-s0", "pkm-s0")
+            else (0.7 if r == "pkm-s1" else 0.45)
+        )
         base = [off["pkm-s0"][f"heldout_quality/loss/{s}"] for s in subj]
-        ax.bar([i + (j - 2) * width for i in range(len(subj))],
-               [off[r][f"heldout_quality/loss/{s}"] - b for s, b in zip(subj, base)],
-               width * 0.9, color=colors[r], alpha=alpha, label=r)
+        ax.bar(
+            [i + (j - 2) * width for i in range(len(subj))],
+            [off[r][f"heldout_quality/loss/{s}"] - b for s, b in zip(subj, base)],
+            width * 0.9,
+            color=colors[r],
+            alpha=alpha,
+            label=r,
+        )
     ax.axhline(0, color=INK2, lw=0.8)
-    ax.set_xticks(range(len(subj)), ["Pile avg", "FreeLaw", "Github", "Pile-CC", "PubMed", "Wikipedia"])
+    ax.set_xticks(
+        range(len(subj)),
+        ["Pile avg", "FreeLaw", "Github", "Pile-CC", "PubMed", "Wikipedia"],
+    )
     ax.set_ylabel("Held-out loss minus pkm-s0 (nats)")
     ax.set_title("Q1 (official): held-out loss relative to pkm-s0")
     ax.set_ylim(top=0.1)
@@ -292,10 +436,19 @@ def fig_official(meta_root, out):
     ax = axes[1]
     tiers = ["frequent", "normal", "rare", "control"]
     for j, r in enumerate([r for r in runs if r in off]):
-        alpha = 1.0 if r in (TWIN, "dense-s0", "pkm-s0") else (0.7 if r == "pkm-s1" else 0.45)
-        ax.bar([i + (j - 2) * width for i in range(len(tiers))],
-               [off[r][f"fact_recall/top1/{t}/test"] for t in tiers],
-               width * 0.9, color=colors[r], alpha=alpha, label=r)
+        alpha = (
+            1.0
+            if r in (TWIN, "dense-s0", "pkm-s0")
+            else (0.7 if r == "pkm-s1" else 0.45)
+        )
+        ax.bar(
+            [i + (j - 2) * width for i in range(len(tiers))],
+            [off[r][f"fact_recall/top1/{t}/test"] for t in tiers],
+            width * 0.9,
+            color=colors[r],
+            alpha=alpha,
+            label=r,
+        )
     ax.set_xticks(range(len(tiers)), tiers)
     ax.set_ylim(0, 1)
     ax.set_ylabel("Top-1 accuracy, test wordings")
@@ -322,7 +475,15 @@ def fig_x2(d, out):
     ax.axvspan(-1, 1, color=BLUE, alpha=0.12, lw=0)
     for i, r in zip(y, ratios):
         if r is None:
-            ax.text(0, i, "no margin: matched set differs across seeds", ha="center", va="center", color=INK2, fontsize=7.5)
+            ax.text(
+                0,
+                i,
+                "no margin: matched set differs across seeds",
+                ha="center",
+                va="center",
+                color=INK2,
+                fontsize=7.5,
+            )
         else:
             ax.barh(i, r, 0.55, color=ORANGE if abs(r) > 1 else "#86b6ef")
     ax.axvline(0, color=INK2, lw=0.8)

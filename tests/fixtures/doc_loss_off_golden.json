@@ -1,5 +1,5 @@
 {
-  "note": "20 training steps of the tiny PKM model on CPU, fake data, written from main before the doc loss existed. With train.doc_loss_weight 0 these losses must be reproduced exactly. runtime.out_dir is filled in by the test.",
+  "note": "20 training steps of the tiny PKM model on CPU, fake data, written from main before the doc loss existed. With train.doc_loss_weight 0 these losses must agree within CPU float32 rounding. runtime.out_dir is filled in by the test.",
   "torch": "2.14.1",
   "config": {
     "name": "doc-loss-off-golden",
